@@ -6,7 +6,8 @@ import requests
 app = Flask(__name__)
 CORS(app, resources={r"/*": {"origins": "*"}})
 
-BOT_TOKEN = os.environ.get("9029192527:AAF8njtkSB1HJzGCRqVFT9G6dy9yKjP0z-0", "9029192527:AAFtWnUufqMfd5pH5LRo1Y8bF2YjwQ-C5AI")
+# Токен берется из переменной окружения на Render
+BOT_TOKEN = os.environ.get("BOT_TOKEN")
 
 @app.route("/create-invoice", methods=["POST"])
 def create_invoice():
