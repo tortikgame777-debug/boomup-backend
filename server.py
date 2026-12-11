@@ -9,13 +9,18 @@ CORS(app, resources={r"/*": {"origins": "*"}})
 # Токен берется из переменной окружения на Render
 BOT_TOKEN = os.environ.get("BOT_TOKEN")
 
+# Эндпоинт для проверки, чтобы cron-job видел зеленую галочку
+@app.route('/health')
+def health_check():
+    return "OK", 200
+
 @app.route("/create-invoice", methods=["POST"])
 def create_invoice():
     data = request.json
     stars = data.get("stars", 100)
     url = f"https://api.telegram.org/bot{BOT_TOKEN}/createInvoiceLink"
     payload = {
-        "title": f"Топука ({stars}) звёзд",
+        "title": f"Топка ({stars}) звёзд",
         "description": "Пополнение баланса Boom UP",
         "payload": "topup_success",
         "provider_token": "",
