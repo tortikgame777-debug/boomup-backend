@@ -18,6 +18,8 @@ def health_check():
 def create_invoice():
     data = request.json
     stars = data.get("stars", 100)
+    
+    # ВАЖНО: для Telegram Stars currency должна быть XTR, а provider_token пустой
     url = f"https://api.telegram.org/bot{BOT_TOKEN}/createInvoiceLink"
     payload = {
         "title": f"Топка ({stars}) звёзд",
@@ -27,11 +29,35 @@ def create_invoice():
         "currency": "XTR",
         "prices": [{"label": "Stars", "amount": stars}]
     }
+    
     try:
         res = requests.post(url, json=payload)
         return jsonify(res.json())
     except Exception as e:
         return jsonify({"ok": False, "error": str(e)})
+
+# НОВЫЙ ЭНДПОИНТ: Обработка вебхуков от Telegram (подтверждение оплаты)
+@app.route('/telegram-webhook', methods=['POST'])
+def telegram_webhook():
+    update = request.get_json()
+    
+    # 1. Если пришел запрос на подтверждение оплаты (из-за его отсутствия и висела загрузка)
+    if "pre_checkout_query" in update:
+        query_id = update["pre_checkout_query"]["id"]
+        url = f"https://api.telegram.org/bot{BOT_TOKEN}/answerPreCheckoutQuery"
+        payload = {"pre_checkout_query_id": query_id, "ok": True}
+        try:
+            requests.post(url, json=payload)
+        except Exception as e:
+            print(f"Ошибка при подтверждении: {e}")
+            
+    # 2. Если оплата прошла успешно (тут можно начислять баланс)
+    elif "message" in update and "successful_payment" in update["message"]:
+        print("Оплата прошла успешно!")
+        # Здесь в будущем можно добавить код, который начисляет звезды пользователю в базу
+
+    # Telegram всегда ждет ответ 200 OK
+    return jsonify({"ok": True}), 200
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
